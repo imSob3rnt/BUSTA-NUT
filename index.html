@@ -1,1004 +1,693 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>$NUT | Press, Hold & Crank the Value</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Fredoka & Space Grotesk for bold, playful crypto vibes -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-    
-    <style>
-        /* Base typography and prevent accidental text selection during rapid button mashing */
-        body {
-            font-family: 'Space Grotesk', sans-serif;
-            background: radial-gradient(circle at 50% 35%, #1e1b4b 0%, #09090b 85%);
-            color: #fafafa;
-            overflow-x: hidden;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>$NUT | Press, Hold &amp; Crank the Value</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: radial-gradient(circle at 50% 35%, #1e1b4b 0%, #09090b 80%);
+      color: #fafafa;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
 
-        .font-display {
-            font-family: 'Fredoka', sans-serif;
-        }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
 
-        /* Full-screen transparent splatter canvas overlay */
-        #splatterCanvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            pointer-events: none; /* Crucial: lets clicks pass straight through to the button */
-            z-index: 50;
-        }
+    #splatterCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 50;
+    }
 
-        /* 3D Tactile Button Styling */
-        .nut-button {
-            background: radial-gradient(circle at 35% 25%, #ff5e7e 0%, #e11d48 55%, #9f1239 100%);
-            box-shadow: 
-                0 14px 0 #700b26,
-                0 22px 35px rgba(225, 29, 72, 0.55),
-                inset 0 4px 12px rgba(255, 255, 255, 0.45);
-            transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.08s ease;
-            position: relative;
-        }
+    .nut-button {
+      background: radial-gradient(circle at 35% 25%, #ff6b8b 0%, #e11d48 55%, #881337 100%);
+      box-shadow:
+        0 14px 0 #4c0519,
+        0 24px 45px rgba(225, 29, 72, 0.55),
+        inset 0 4px 14px rgba(255, 255, 255, 0.45);
+      transition: transform 0.06s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.06s ease;
+    }
 
-        .nut-button:active, .nut-button.is-pressed {
-            transform: translateY(10px) scale(0.97);
-            box-shadow: 
-                0 4px 0 #700b26,
-                0 10px 20px rgba(225, 29, 72, 0.4),
-                inset 0 4px 14px rgba(0, 0, 0, 0.35);
-        }
+    .nut-button:active, .nut-button.pressed {
+      transform: translateY(10px) scale(0.96);
+      box-shadow:
+        0 4px 0 #4c0519,
+        0 10px 25px rgba(225, 29, 72, 0.75),
+        inset 0 2px 8px rgba(255, 255, 255, 0.3);
+    }
 
-        /* Charging vibration animation when held down */
-        @keyframes chargeShake {
-            0% { transform: translate(0px, 10px) rotate(0deg) scale(0.97); }
-            25% { transform: translate(-3px, 9px) rotate(-1.5deg) scale(0.98); }
-            50% { transform: translate(3px, 11px) rotate(1.5deg) scale(0.96); }
-            75% { transform: translate(-2px, 10px) rotate(-1deg) scale(0.98); }
-            100% { transform: translate(2px, 9px) rotate(1deg) scale(0.97); }
-        }
+    @keyframes chargeShake {
+      0% { transform: translate(-2px, 10px) rotate(-1deg) scale(0.97); }
+      25% { transform: translate(2px, 9px) rotate(1deg) scale(0.98); }
+      50% { transform: translate(-2px, 11px) rotate(-0.5deg) scale(0.97); }
+      75% { transform: translate(2px, 10px) rotate(1deg) scale(0.98); }
+      100% { transform: translate(0px, 10px) rotate(0deg) scale(0.97); }
+    }
 
-        .nut-button.is-charging {
-            animation: chargeShake 0.09s infinite;
-            background: radial-gradient(circle at 35% 25%, #fb7185 0%, #f43f5e 45%, #be123c 100%);
-            box-shadow: 
-                0 4px 0 #700b26,
-                0 0 50px rgba(251, 113, 133, 0.9),
-                inset 0 0 25px rgba(255, 255, 255, 0.7);
-        }
+    .charging {
+      animation: chargeShake 0.09s infinite;
+      filter: brightness(1.18);
+    }
 
-        /* Screen recoil shake on massive bursts */
-        @keyframes screenRecoil {
-            0% { transform: translate(0, 0); }
-            20% { transform: translate(-6px, 6px); }
-            40% { transform: translate(6px, -5px); }
-            60% { transform: translate(-4px, -3px); }
-            80% { transform: translate(4px, 3px); }
-            100% { transform: translate(0, 0); }
-        }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.85); }
+      60% { opacity: 1; transform: translateY(-45px) scale(1.15); }
+      100% { opacity: 0; transform: translateY(-85px) scale(1); }
+    }
 
-        .recoil-active {
-            animation: screenRecoil 0.25s ease-out;
-        }
+    .floating-ticker {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: floatUp 1.05s ease-out forwards;
+    }
 
-        /* Floating +Value popups */
-        @keyframes floatUpFade {
-            0% { opacity: 1; transform: translateY(0) scale(0.8); }
-            50% { opacity: 1; transform: translateY(-28px) scale(1.15); }
-            100% { opacity: 0; transform: translateY(-55px) scale(1); }
-        }
-
-        .floating-gain {
-            position: absolute;
-            pointer-events: none;
-            animation: floatUpFade 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            z-index: 40;
-        }
-
-        /* Radial SVG progress ring */
-        .progress-ring-circle {
-            transition: stroke-dashoffset 0.05s linear;
-            transform: rotate(-90deg);
-            transform-origin: 50% 50%;
-        }
-    </style>
+    .glass-panel {
+      background: rgba(24, 24, 27, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between relative">
 
-    <!-- Full-screen transparent canvas for viscous liquid splatters & gravity drips -->
-    <canvas id="splatterCanvas"></canvas>
+  <canvas id="splatterCanvas"></canvas>
 
-    <!-- Main App Container (receives recoil shake) -->
-    <div id="appWrapper" class="flex-1 flex flex-col justify-between max-w-4xl w-full mx-auto px-4 py-4 sm:py-6 z-10">
-        
-        <!-- TOP NAVBAR & LIVE TICKER -->
-        <header class="w-full space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 sm:px-5 shadow-xl">
-                <!-- Token Brand -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-rose-500 to-amber-400 flex items-center justify-center text-2xl shadow-lg shadow-rose-500/30 font-display font-bold text-zinc-950">
-                        🥜
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">$NUT</h1>
-                            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
-                                LIVE PUMP
-                            </span>
-                        </div>
-                        <p class="text-xs text-zinc-400">Proof-of-Bust Protocol</p>
-                    </div>
-                </div>
-
-                <!-- Action Buttons: Audio Mute & Buy on Any DEX -->
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <button id="muteToggleBtn" aria-label="Toggle Sound" class="p-2.5 sm:p-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 transition active:scale-95" title="Toggle Sound Effects">
-                        <span id="muteIcon" class="text-lg">🔊</span>
-                    </button>
-                    <button id="openBuyModalBtn" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-zinc-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center gap-2">
-                        <span>BUY $NUT</span>
-                        <span class="hidden sm:inline text-xs bg-zinc-950/20 px-2 py-0.5 rounded-lg">ALL DEXs</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- LIVE STATS GRID -->
-            <div class="grid grid-cols-3 gap-2 sm:gap-4">
-                <!-- Coin Value Card -->
-                <div class="bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 sm:p-4 relative overflow-hidden">
-                    <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
-                        <span>$NUT Value</span>
-                        <span id="visitBoostBadge" class="hidden text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">+VISIT BOOST!</span>
-                    </div>
-                    <div id="coinPriceDisplay" class="text-lg sm:text-2xl font-bold text-emerald-400 mt-1 tabular-nums tracking-tight">
-                        $0.00042069
-                    </div>
-                    <div id="priceDeltaDisplay" class="text-[11px] sm:text-xs text-emerald-500/90 font-medium mt-0.5">
-                        +420.69% (24h)
-                    </div>
-                </div>
-
-                <!-- Global Busts / Presses Card -->
-                <div class="bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 sm:p-4">
-                    <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                        Global Busts
-                    </div>
-                    <div id="globalTapsDisplay" class="text-lg sm:text-2xl font-bold text-white mt-1 tabular-nums">
-                        1,420,880
-                    </div>
-                    <div class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
-                        Your Busts: <span id="userTapsDisplay" class="text-rose-400 font-bold">0</span>
-                    </div>
-                </div>
-
-                <!-- Combo / Hold Pressure Multiplier -->
-                <div class="bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-3 sm:p-4">
-                    <div class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                        Pressure / Combo
-                    </div>
-                    <div id="multiplierDisplay" class="text-lg sm:text-2xl font-bold text-amber-400 mt-1 tabular-nums">
-                        1.0x
-                    </div>
-                    <div id="comboStatusDisplay" class="text-[11px] sm:text-xs text-zinc-400 mt-0.5 truncate">
-                        Tap or Hold!
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- CENTER INTERACTIVE BUTTON STAGE -->
-        <main class="my-auto py-6 flex flex-col items-center justify-center relative">
-            
-            <!-- Dynamic Combo / Zone Callout Pill -->
-            <div class="h-8 mb-3 flex items-center justify-center">
-                <span id="actionCallout" class="px-4 py-1 rounded-full bg-zinc-800/90 border border-zinc-700 text-xs sm:text-sm font-bold tracking-wide text-zinc-200 transition-all duration-150">
-                    👇 TAP RAPIDLY OR HOLD TO CHARGE PRESSURE
-                </span>
-            </div>
-
-            <!-- Giant Button + Radial SVG Charge Ring Container -->
-            <div id="buttonArena" class="relative w-64 h-64 sm:w-76 sm:h-76 flex items-center justify-center">
-                
-                <!-- SVG Radial Pressure Gauge -->
-                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 260 260">
-                    <!-- Background Track -->
-                    <circle
-                        cx="130"
-                        cy="130"
-                        r="118"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.08)"
-                        stroke-width="10"
-                    />
-                    <!-- Active Charge Progress Ring -->
-                    <circle
-                        id="chargeRing"
-                        class="progress-ring-circle"
-                        cx="130"
-                        cy="130"
-                        r="118"
-                        fill="none"
-                        stroke="url(#chargeGradient)"
-                        stroke-width="10"
-                        stroke-linecap="round"
-                        stroke-dasharray="741.4"
-                        stroke-dashoffset="741.4"
-                    />
-                    <defs>
-                        <linearGradient id="chargeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#fb7185" />
-                            <stop offset="50%" stop-color="#fbbf24" />
-                            <stop offset="100%" stop-color="#34d399" />
-                        </linearGradient>
-                    </defs>
-                </svg>
-
-                <!-- THE MAIN INTERACTIVE BUTTON -->
-                <button
-                    id="nutButton"
-                    type="button"
-                    class="nut-button w-48 h-48 sm:w-56 sm:h-56 rounded-full flex flex-col items-center justify-center text-center cursor-pointer focus:outline-none select-none z-20 border-4 border-rose-300/30"
-                >
-                    <span class="text-4xl sm:text-5xl mb-1 drop-shadow-md pointer-events-none">💦</span>
-                    <span class="font-display text-2xl sm:text-3xl font-bold text-white tracking-wide drop-shadow-md pointer-events-none leading-none">
-                        BUST A NUT
-                    </span>
-                    <span id="buttonSubLabel" class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-rose-100/90 mt-2 bg-black/25 px-3 py-0.5 rounded-full pointer-events-none">
-                        HOLD OR MULTI-TAP
-                    </span>
-                </button>
-            </div>
-
-            <!-- Interactive Mechanic Hints -->
-            <div class="mt-5 flex flex-wrap justify-center gap-2 text-xs text-zinc-400 max-w-md text-center">
-                <span class="bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-xl">
-                    👆 <strong class="text-zinc-200">1x Tap:</strong> Center Splash
-                </span>
-                <span class="bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-xl">
-                    ✌️ <strong class="text-zinc-200">2x / 3x Rapid Tap:</strong> Multi-Corner Shots
-                </span>
-                <span class="bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-xl">
-                    ✊ <strong class="text-zinc-200">Hold Down:</strong> Mega Pressure Blast
-                </span>
-            </div>
-        </main>
-
-        <!-- BOTTOM MILESTONE BURN & BUYBACK TRACKER -->
-        <footer class="w-full space-y-3">
-            <div class="bg-zinc-900/85 backdrop-blur-md border border-zinc-800 rounded-2xl p-4 shadow-xl">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-base">🔥</span>
-                        <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-zinc-200">
-                            Next Auto Supply Burn & Treasury Buyback
-                        </span>
-                    </div>
-                    <span id="milestoneCounterText" class="text-xs sm:text-sm font-bold text-amber-400 tabular-nums">
-                        8,420 / 10,000 Pressure
-                    </span>
-                </div>
-                
-                <!-- Progress Bar -->
-                <div class="w-full h-3.5 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800 p-0.5">
-                    <div id="milestoneBar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-200" style="width: 84.2%;"></div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-[11px] text-zinc-400">
-                    <span>Every site visit & button press fills the treasury trigger.</span>
-                    <span id="burnCountText" class="text-emerald-400 font-semibold">Total Burned: 142,000,000 $NUT</span>
-                </div>
-            </div>
-        </footer>
-    </div>
-
-    <!-- DEX & MULTI-EXCHANGE BUY MODAL -->
-    <div id="buyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-zinc-900 border border-zinc-700 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative animate-[fadeIn_0.15s_ease-out]">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-2xl">🚀</span>
-                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Buy $NUT Anywhere</h2>
-                </div>
-                <button id="closeBuyModalBtn" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center font-bold transition">
-                    ✕
-                </button>
-            </div>
-
-            <p class="text-xs sm:text-sm text-zinc-300 mb-4 leading-relaxed">
-                $NUT is deployed with open liquidity pools so DEX aggregators & built-in wallet swaps route trades automatically across every major platform.
-            </p>
-
-            <!-- Contract Address Box with Safe Copy -->
-            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 mb-4">
-                <div class="text-[11px] uppercase font-bold tracking-wider text-zinc-400 mb-1">Official Token Contract (ERC-20 / SPL)</div>
-                <div class="flex items-center justify-between gap-2">
-                    <code id="contractAddressText" class="text-xs sm:text-sm text-emerald-400 font-mono truncate">
-                        0x6969bUsTaNuT42069DeGenMemeCoin8888
-                    </code>
-                    <button id="copyContractBtn" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white shrink-0 transition active:scale-95">
-                        Copy CA
-                    </button>
-                </div>
-                <div id="copyFeedback" class="text-[11px] text-emerald-400 font-semibold mt-1 hidden">
-                    ✓ Contract address copied to clipboard!
-                </div>
-            </div>
-
-            <!-- Instant Exchange / Wallet Routing Grid -->
-            <div class="grid grid-cols-2 gap-2.5 mb-5">
-                <a href="https://app.uniswap.org/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 p-3 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 transition">
-                    <span class="text-xl">🦄</span>
-                    <div>
-                        <div class="text-sm font-bold text-white">Uniswap</div>
-                        <div class="text-[11px] text-zinc-400">ETH / Base Pool</div>
-                    </div>
-                </a>
-                <a href="https://jup.ag/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 p-3 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 transition">
-                    <span class="text-xl">🪐</span>
-                    <div>
-                        <div class="text-sm font-bold text-white">Jupiter</div>
-                        <div class="text-[11px] text-zinc-400">Solana Aggregator</div>
-                    </div>
-                </a>
-                <a href="https://raydium.io/swap/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 p-3 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 transition">
-                    <span class="text-xl">⚡</span>
-                    <div>
-                        <div class="text-sm font-bold text-white">Raydium</div>
-                        <div class="text-[11px] text-zinc-400">SOL Liquidity</div>
-                    </div>
-                </a>
-                <a href="https://portfolio.metamask.io/swap" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 p-3 rounded-2xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 transition">
-                    <span class="text-xl">🦊</span>
-                    <div>
-                        <div class="text-sm font-bold text-white">Wallet Swap</div>
-                        <div class="text-[11px] text-zinc-400">MetaMask / Phantom</div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Simulated Quick-Buy Demo Trigger -->
-            <button id="simulateBuyBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-zinc-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition active:scale-98">
-                🧪 Simulate Instant Buy (+500 Pressure & Mega Splash)
-            </button>
+  <!-- Top Header & Dex Action Bar -->
+  <header class="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 z-20">
+    <div class="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-orange-500 to-rose-600 flex items-center justify-center text-xl shadow-lg">
+          🥜
         </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-display text-lg font-bold tracking-wide text-white">$NUT</span>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+              LIVE PUMP
+            </span>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-tight">Proof-of-Bust Protocol</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggle" class="p-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 transition" title="Toggle Sound">
+          🔊
+        </button>
+        <button id="openBuyModal" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-emerald-400 to-teal-500 text-zinc-950 shadow-lg shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition flex items-center gap-1.5">
+          <span>BUY $NUT</span>
+          <span class="text-[10px] bg-zinc-950/20 px-1.5 py-0.5 rounded font-extrabold">ALL DEXs</span>
+        </button>
+      </div>
     </div>
 
-    <!-- APPLICATION LOGIC & CANVAS SPLATTER PHYSICS ENGINE -->
-    <script>
-        (function () {
-            'use strict';
-
-            // ==========================================
-            // 1. STATE & TOKEN ECONOMY SIMULATION
-            // ==========================================
-            const state = {
-                coinPrice: 0.00042069,
-                basePrice: 0.00042069,
-                globalTaps: 1420880,
-                userTaps: 0,
-                milestoneProgress: 8420,
-                milestoneTarget: 10000,
-                totalBurned: 142000000,
-                isMuted: false,
-
-                // Press, Hold & Rapid Multi-Tap Tracking
-                isHolding: false,
-                holdStartTime: 0,
-                holdCharge: 0, // 0 to 100%
-                holdInterval: null,
-
-                rapidTapCount: 0,
-                lastTapTimestamp: 0,
-                rapidResetTimer: null
-            };
-
-            // DOM Elements
-            const appWrapper = document.getElementById('appWrapper');
-            const nutButton = document.getElementById('nutButton');
-            const buttonArena = document.getElementById('buttonArena');
-            const chargeRing = document.getElementById('chargeRing');
-            const buttonSubLabel = document.getElementById('buttonSubLabel');
-            const actionCallout = document.getElementById('actionCallout');
-
-            const coinPriceDisplay = document.getElementById('coinPriceDisplay');
-            const priceDeltaDisplay = document.getElementById('priceDeltaDisplay');
-            const visitBoostBadge = document.getElementById('visitBoostBadge');
-            const globalTapsDisplay = document.getElementById('globalTapsDisplay');
-            const userTapsDisplay = document.getElementById('userTapsDisplay');
-            const multiplierDisplay = document.getElementById('multiplierDisplay');
-            const comboStatusDisplay = document.getElementById('comboStatusDisplay');
-
-            const milestoneCounterText = document.getElementById('milestoneCounterText');
-            const milestoneBar = document.getElementById('milestoneBar');
-            const burnCountText = document.getElementById('burnCountText');
-
-            const muteToggleBtn = document.getElementById('muteToggleBtn');
-            const muteIcon = document.getElementById('muteIcon');
-
-            const buyModal = document.getElementById('buyModal');
-            const openBuyModalBtn = document.getElementById('openBuyModalBtn');
-            const closeBuyModalBtn = document.getElementById('closeBuyModalBtn');
-            const copyContractBtn = document.getElementById('copyContractBtn');
-            const contractAddressText = document.getElementById('contractAddressText');
-            const copyFeedback = document.getElementById('copyFeedback');
-            const simulateBuyBtn = document.getElementById('simulateBuyBtn');
-
-            const RING_CIRCUMFERENCE = 2 * Math.PI * 118; // ~741.4
-
-            // ==========================================
-            // 2. WEB AUDIO API SYNTHESIZER (NO EXTERNAL MP3S)
-            // ==========================================
-            let audioCtx = null;
-
-            function initAudio() {
-                if (!audioCtx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) {
-                        audioCtx = new AudioContext();
-                    }
-                }
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-            }
-
-            /**
-             * Synthesizes a comedic "pop + liquid splash" sound effect using oscillators and filtered noise
-             * @param {number} intensity - 1.0 (normal tap) up to 2.5 (fully charged hold blast)
-             * @param {number} pitchShift - Higher pitch for rapid double/triple taps
-             */
-            function playSplashSound(intensity = 1.0, pitchShift = 1.0) {
-                if (state.isMuted) return;
-                initAudio();
-                if (!audioCtx) return;
-
-                const now = audioCtx.currentTime;
-
-                // 1. Cork / Bubble Pop Oscillator
-                const osc = audioCtx.createOscillator();
-                const oscGain = audioCtx.createGain();
-                osc.type = 'sine';
-                const startFreq = 180 * pitchShift;
-                const endFreq = (520 + intensity * 180) * pitchShift;
-
-                osc.frequency.setValueAtTime(startFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.09);
-                osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
-
-                oscGain.gain.setValueAtTime(0.01, now);
-                oscGain.gain.linearRampToValueAtTime(Math.min(0.45, 0.25 * intensity), now + 0.02);
-                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-
-                osc.connect(oscGain);
-                oscGain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.2);
-
-                // 2. Liquid Splash Filtered White Noise
-                const bufferSize = Math.floor(audioCtx.sampleRate * (0.18 + intensity * 0.12));
-                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-                const output = noiseBuffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    output[i] = Math.random() * 2 - 1;
-                }
-
-                const whiteNoise = audioCtx.createBufferSource();
-                whiteNoise.buffer = noiseBuffer;
-
-                const filter = audioCtx.createBiquadFilter();
-                filter.type = 'bandpass';
-                filter.frequency.setValueAtTime(900 * pitchShift, now);
-                filter.frequency.exponentialRampToValueAtTime(320, now + 0.22);
-                filter.Q.value = 1.8;
-
-                const noiseGain = audioCtx.createGain();
-                noiseGain.gain.setValueAtTime(Math.min(0.4, 0.2 * intensity), now);
-                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-                whiteNoise.connect(filter);
-                filter.connect(noiseGain);
-                noiseGain.connect(audioCtx.destination);
-                whiteNoise.start(now);
-            }
-
-            // ==========================================
-            // 3. HTML5 CANVAS VISCOUS LIQUID SPLATTER ENGINE
-            // ==========================================
-            const canvas = document.getElementById('splatterCanvas');
-            const ctx = canvas.getContext('2d');
-            let splatters = [];
-
-            function resizeCanvas() {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-            }
-            window.addEventListener('resize', resizeCanvas);
-            resizeCanvas();
-
-            /**
-             * Spawns a glossy cream/white liquid splatter with peripheral droplets and gravity drips
-             * @param {number} x - Screen X coordinate
-             * @param {number} y - Screen Y coordinate
-             * @param {number} scale - Size multiplier (1.0 = single tap, up to 2.4 = max hold charge)
-             */
-            function spawnSplatter(x, y, scale = 1.0) {
-                const baseRadius = (36 + Math.random() * 18) * scale;
-                const lobeCount = Math.floor(9 + Math.random() * 6);
-                const lobes = [];
-
-                // Generate organic irregular blob perimeter
-                for (let i = 0; i < lobeCount; i++) {
-                    const angle = (i / lobeCount) * Math.PI * 2;
-                    const dist = baseRadius * (0.65 + Math.random() * 0.65);
-                    const lobeRadius = baseRadius * (0.32 + Math.random() * 0.35);
-                    lobes.push({
-                        dx: Math.cos(angle) * dist,
-                        dy: Math.sin(angle) * dist,
-                        r: lobeRadius
-                    });
-                }
-
-                // Generate flying satellite droplets around impact point
-                const droplets = [];
-                const dropCount = Math.floor(12 + scale * 12);
-                for (let i = 0; i < dropCount; i++) {
-                    const angle = Math.random() * Math.PI * 2;
-                    const speed = (baseRadius * 0.8) + Math.random() * (baseRadius * 1.9);
-                    droplets.push({
-                        dx: Math.cos(angle) * speed,
-                        dy: Math.sin(angle) * speed,
-                        r: (3 + Math.random() * 7) * Math.sqrt(scale),
-                        dripOffset: 0,
-                        dripSpeed: 0.15 + Math.random() * 0.45
-                    });
-                }
-
-                // Generate slow downward gravity drips from the main blob
-                const drips = [];
-                const dripCount = Math.floor(3 + scale * 3);
-                for (let i = 0; i < dripCount; i++) {
-                    drips.push({
-                        offsetX: (Math.random() - 0.5) * baseRadius * 1.3,
-                        startY: baseRadius * 0.3,
-                        length: 0,
-                        maxLength: (45 + Math.random() * 110) * scale,
-                        speed: 0.35 + Math.random() * 0.65,
-                        thickness: (4 + Math.random() * 5) * Math.sqrt(scale)
-                    });
-                }
-
-                splatters.push({
-                    x,
-                    y,
-                    baseRadius,
-                    lobes,
-                    droplets,
-                    drips,
-                    alpha: 0.96,
-                    age: 0,
-                    maxAge: 260 // frames before fully fading out (~4.3s at 60fps)
-                });
-
-                // Cap maximum active splatters for buttery mobile performance
-                if (splatters.length > 28) {
-                    splatters.shift();
-                }
-            }
-
-            /**
-             * Determines screen target zone based on single, double, triple, or held shots
-             * @param {number} tapSequence - 1 (single), 2 (double), 3 (triple), 4+ (frenzy)
-             * @param {number} holdMultiplier - Extra scale from holding the button
-             */
-            function triggerDirectionalSplash(tapSequence, holdMultiplier = 1.0) {
-                const w = canvas.width;
-                const h = canvas.height;
-                let targetX, targetY, zoneLabel;
-
-                if (holdMultiplier > 1.35) {
-                    // Giant central + twin flanking splashes on long hold release
-                    targetX = w * 0.5 + (Math.random() - 0.5) * 80;
-                    targetY = h * 0.45 + (Math.random() - 0.5) * 60;
-                    spawnSplatter(targetX, targetY, holdMultiplier);
-                    spawnSplatter(w * 0.25, h * 0.3, holdMultiplier * 0.75);
-                    spawnSplatter(w * 0.75, h * 0.32, holdMultiplier * 0.75);
-                    zoneLabel = `💥 MEGA CHARGED BLAST (${holdMultiplier.toFixed(1)}x)!`;
-                } else if (tapSequence === 1) {
-                    // Single Tap -> Bottom-center / lower screen splash
-                    targetX = w * 0.5 + (Math.random() - 0.5) * (w * 0.25);
-                    targetY = h * 0.72 + (Math.random() - 0.5) * (h * 0.14);
-                    spawnSplatter(targetX, targetY, 1.05);
-                    zoneLabel = '💦 LOWER SCREEN SPLASH!';
-                } else if (tapSequence === 2) {
-                    // Double Tap -> Top-center / upper screen shot
-                    targetX = w * 0.42 + (Math.random() - 0.5) * (w * 0.28);
-                    targetY = h * 0.22 + (Math.random() - 0.5) * (h * 0.12);
-                    spawnSplatter(targetX, targetY, 1.2);
-                    zoneLabel = '✌️ DOUBLE TAP: TOP SCREEN SHOT!';
-                } else if (tapSequence === 3) {
-                    // Triple Tap -> Upper-right corner splatter
-                    targetX = w * 0.8 + (Math.random() - 0.5) * (w * 0.16);
-                    targetY = h * 0.18 + (Math.random() - 0.5) * (h * 0.12);
-                    spawnSplatter(targetX, targetY, 1.35);
-                    zoneLabel = '🔥 TRIPLE TAP: CORNER SHOT!';
-                } else {
-                    // 4x+ Rapid Frenzy -> Random corners & edges
-                    const corners = [
-                        [w * 0.18, h * 0.22],
-                        [w * 0.82, h * 0.24],
-                        [w * 0.2, h * 0.78],
-                        [w * 0.8, h * 0.76],
-                        [w * 0.5, h * 0.18]
-                    ];
-                    const pick = corners[tapSequence % corners.length];
-                    targetX = pick[0] + (Math.random() - 0.5) * 60;
-                    targetY = pick[1] + (Math.random() - 0.5) * 60;
-                    spawnSplatter(targetX, targetY, 1.25 + Math.min(0.5, tapSequence * 0.05));
-                    zoneLabel = `🚀 ${tapSequence}x RAPID FRENZY!`;
-                }
-
-                actionCallout.textContent = zoneLabel;
-                actionCallout.classList.add('border-rose-500', 'text-rose-200', 'scale-105');
-                setTimeout(() => {
-                    actionCallout.classList.remove('border-rose-500', 'text-rose-200', 'scale-105');
-                }, 220);
-
-                // Trigger screen recoil shake
-                appWrapper.classList.remove('recoil-active');
-                void appWrapper.offsetWidth; // Force reflow
-                appWrapper.classList.add('recoil-active');
-            }
-
-            // Main 60fps Canvas Render Loop
-            function renderSplatterLoop() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-                for (let i = splatters.length - 1; i >= 0; i--) {
-                    const s = splatters[i];
-                    s.age++;
-
-                    // Smooth fade out in the final third of lifespan
-                    if (s.age > s.maxAge * 0.6) {
-                        const fadeProgress = (s.age - s.maxAge * 0.6) / (s.maxAge * 0.4);
-                        s.alpha = Math.max(0, 0.96 * (1 - fadeProgress));
-                    }
-
-                    if (s.alpha <= 0.01) {
-                        splatters.splice(i, 1);
-                        continue;
-                    }
-
-                    ctx.save();
-                    ctx.globalAlpha = s.alpha;
-
-                    // Subtle drop shadow for 3D viscous depth on screen
-                    ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
-                    ctx.shadowBlur = 12;
-                    ctx.shadowOffsetY = 5;
-
-                    // Creamy glossy white gradient
-                    const grad = ctx.createRadialGradient(
-                        s.x - s.baseRadius * 0.25,
-                        s.y - s.baseRadius * 0.25,
-                        s.baseRadius * 0.1,
-                        s.x,
-                        s.y,
-                        s.baseRadius * 1.4
-                    );
-                    grad.addColorStop(0, '#ffffff');
-                    grad.addColorStop(0.65, '#f8fafc');
-                    grad.addColorStop(1, '#e2e8f0');
-
-                    ctx.fillStyle = grad;
-
-                    // 1. Draw Main Blob + Organic Lobes
-                    ctx.beginPath();
-                    ctx.arc(s.x, s.y, s.baseRadius, 0, Math.PI * 2);
-                    for (const lobe of s.lobes) {
-                        ctx.moveTo(s.x + lobe.dx + lobe.r, s.y + lobe.dy);
-                        ctx.arc(s.x + lobe.dx, s.y + lobe.dy, lobe.r, 0, Math.PI * 2);
-                    }
-                    ctx.fill();
-
-                    // 2. Draw Viscous Gravity Drips Streaking Downward
-                    for (const drip of s.drips) {
-                        if (drip.length < drip.maxLength) {
-                            drip.length += drip.speed;
-                        }
-                        const startX = s.x + drip.offsetX;
-                        const topY = s.y + drip.startY;
-                        const bottomY = topY + drip.length;
-
-                        ctx.beginPath();
-                        ctx.lineCap = 'round';
-                        ctx.lineWidth = drip.thickness;
-                        ctx.strokeStyle = '#f8fafc';
-                        ctx.moveTo(startX, topY);
-                        ctx.lineTo(startX, bottomY);
-                        ctx.stroke();
-
-                        // Bulging droplet tip at bottom of streak
-                        ctx.beginPath();
-                        ctx.arc(startX, bottomY, drip.thickness * 0.65, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    // 3. Draw Peripheral Droplets (slowly sliding down)
-                    for (const drop of s.droplets) {
-                        drop.dripOffset += drop.dripSpeed * 0.35;
-                        ctx.beginPath();
-                        ctx.arc(
-                            s.x + drop.dx,
-                            s.y + drop.dy + drop.dripOffset,
-                            drop.r,
-                            0,
-                            Math.PI * 2
-                        );
-                        ctx.fill();
-                    }
-
-                    // 4. Glossy Specular Highlights (makes it look wet on glass)
-                    ctx.shadowColor = 'transparent';
-                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-                    ctx.beginPath();
-                    ctx.ellipse(
-                        s.x - s.baseRadius * 0.28,
-                        s.y - s.baseRadius * 0.28,
-                        s.baseRadius * 0.22,
-                        s.baseRadius * 0.11,
-                        -Math.PI / 4,
-                        0,
-                        Math.PI * 2
-                    );
-                    ctx.fill();
-
-                    ctx.restore();
-                }
-
-                requestAnimationFrame(renderSplatterLoop);
-            }
-
-            // ==========================================
-            // 4. VALUE & MILESTONE UPDATE LOGIC
-            // ==========================================
-            function updateEconomyUI() {
-                coinPriceDisplay.textContent = `$${state.coinPrice.toFixed(8)}`;
-                const pctGain = (((state.coinPrice - state.basePrice) / state.basePrice) * 100 + 420.69).toFixed(2);
-                priceDeltaDisplay.textContent = `+${pctGain}% (24h)`;
-
-                globalTapsDisplay.textContent = state.globalTaps.toLocaleString();
-                userTapsDisplay.textContent = state.userTaps.toLocaleString();
-
-                const pctMilestone = Math.min(100, (state.milestoneProgress / state.milestoneTarget) * 100);
-                milestoneCounterText.textContent = `${Math.floor(state.milestoneProgress).toLocaleString()} / ${state.milestoneTarget.toLocaleString()} Pressure`;
-                milestoneBar.style.width = `${pctMilestone}%`;
-                burnCountText.textContent = `Total Burned: ${state.totalBurned.toLocaleString()} $NUT`;
-            }
-
-            function spawnFloatingGain(text) {
-                const badge = document.createElement('div');
-                badge.className = 'floating-gain font-display font-bold text-sm sm:text-base text-emerald-300 drop-shadow';
-                badge.textContent = text;
-                const randX = 35 + Math.random() * 30;
-                const randY = 25 + Math.random() * 20;
-                badge.style.left = `${randX}%`;
-                badge.style.top = `${randY}%`;
-                buttonArena.appendChild(badge);
-                setTimeout(() => badge.remove(), 950);
-            }
-
-            function crankValue(pressureAdded, multiplier = 1.0) {
-                const priceBump = 0.00000012 * pressureAdded * multiplier;
-                state.coinPrice += priceBump;
-                state.globalTaps += Math.max(1, Math.round(multiplier));
-                state.userTaps += 1;
-                state.milestoneProgress += pressureAdded;
-
-                // Check if Burn & Buyback Milestone is hit!
-                if (state.milestoneProgress >= state.milestoneTarget) {
-                    state.milestoneProgress = state.milestoneProgress - state.milestoneTarget;
-                    state.totalBurned += 2500000;
-                    state.coinPrice += 0.00001500; // Supply shock bump
-                    actionCallout.textContent = '🔥 MILESTONE HIT! 2.5M $NUT BURNED & TREASURY BUYBACK!';
-                }
-
-                updateEconomyUI();
-                spawnFloatingGain(`+$${priceBump.toFixed(8)}`);
-            }
-
-            // ==========================================
-            // 5. POINTER HOLD & MULTI-TAP INTERACTION HANDLERS
-            // ==========================================
-            function setChargeVisual(pct) {
-                const clamped = Math.max(0, Math.min(100, pct));
-                const offset = RING_CIRCUMFERENCE - (clamped / 100) * RING_CIRCUMFERENCE;
-                chargeRing.style.strokeDashoffset = offset;
-
-                const currentMult = (1 + (clamped / 100) * 2.5).toFixed(1);
-                multiplierDisplay.textContent = `${currentMult}x`;
-                if (clamped > 5) {
-                    comboStatusDisplay.textContent = `Charging: ${Math.round(clamped)}%`;
-                    buttonSubLabel.textContent = `RELEASE AT ${currentMult}x!`;
-                } else {
-                    buttonSubLabel.textContent = 'HOLD OR MULTI-TAP';
-                }
-            }
-
-            function handlePressStart(e) {
-                // Only respond to primary mouse button or touch
-                if (e.type === 'mousedown' && e.button !== 0) return;
-                e.preventDefault();
-
-                initAudio();
-                state.isHolding = true;
-                state.holdStartTime = performance.now();
-                state.holdCharge = 0;
-
-                nutButton.classList.add('is-pressed', 'is-charging');
-
-                // Ramp up hold charge gauge while finger/mouse stays down
-                clearInterval(state.holdInterval);
-                state.holdInterval = setInterval(() => {
-                    if (!state.isHolding) return;
-                    const heldMs = performance.now() - state.holdStartTime;
-                    // Reaches 100% full pressure after 1.6 seconds of holding
-                    state.holdCharge = Math.min(100, (heldMs / 1600) * 100);
-                    setChargeVisual(state.holdCharge);
-
-                    // Continuously trickle tiny value increases while holding
-                    if (heldMs > 180) {
-                        state.coinPrice += 0.00000003;
-                        updateEconomyUI();
-                    }
-                }, 30);
-            }
-
-            function handlePressRelease(e) {
-                if (!state.isHolding) return;
-                if (e) e.preventDefault();
-
-                state.isHolding = false;
-                clearInterval(state.holdInterval);
-                nutButton.classList.remove('is-pressed', 'is-charging');
-
-                const heldMs = performance.now() - state.holdStartTime;
-                const now = performance.now();
-
-                // Detect Rapid Multi-Taps (within 420ms of previous tap)
-                if (heldMs < 260 && (now - state.lastTapTimestamp) < 420) {
-                    state.rapidTapCount += 1;
-                } else {
-                    state.rapidTapCount = 1;
-                }
-                state.lastTapTimestamp = now;
-
-                clearTimeout(state.rapidResetTimer);
-                state.rapidResetTimer = setTimeout(() => {
-                    state.rapidTapCount = 0;
-                    if (!state.isHolding) {
-                        multiplierDisplay.textContent = '1.0x';
-                        comboStatusDisplay.textContent = 'Tap or Hold!';
-                    }
-                }, 650);
-
-                // Calculate total multiplier from Hold Charge + Rapid Combo
-                const holdMult = 1 + (state.holdCharge / 100) * 2.2;
-                const comboBonus = (state.rapidTapCount - 1) * 0.35;
-                const totalMult = Number((holdMult + comboBonus).toFixed(2));
-
-                // Update Multiplier UI
-                multiplierDisplay.textContent = `${totalMult.toFixed(1)}x`;
-                comboStatusDisplay.textContent = state.rapidTapCount > 1
-                    ? `${state.rapidTapCount}x Rapid Combo!`
-                    : (heldMs >= 260 ? 'Charged Release!' : 'Single Tap');
-
-                // Fire Directional Splatter & Sound
-                const pitchShift = Math.min(1.5, 1 + (state.rapidTapCount - 1) * 0.14);
-                playSplashSound(holdMult, pitchShift);
-                triggerDirectionalSplash(state.rapidTapCount, holdMult);
-
-                // Crank Coin Value & Milestone Bar
-                const pressureGain = Math.round((12 + (state.holdCharge * 0.85)) * (1 + comboBonus));
-                crankValue(pressureGain, totalMult);
-
-                // Reset Charge Ring smoothly
-                state.holdCharge = 0;
-                setTimeout(() => {
-                    if (!state.isHolding) {
-                        chargeRing.style.strokeDashoffset = RING_CIRCUMFERENCE;
-                        buttonSubLabel.textContent = 'HOLD OR MULTI-TAP';
-                    }
-                }, 120);
-            }
-
-            // Mouse & Touch Event Listeners for seamless cross-device responsiveness
-            nutButton.addEventListener('mousedown', handlePressStart);
-            window.addEventListener('mouseup', handlePressRelease);
-
-            nutButton.addEventListener('touchstart', handlePressStart, { passive: false });
-            window.addEventListener('touchend', handlePressRelease, { passive: false });
-            window.addEventListener('touchcancel', handlePressRelease);
-
-            // ==========================================
-            // 6. PAGE ENTRY AUTOMATIC VISIT BOOST & MODALS
-            // ==========================================
-            function triggerVisitEntryBoost() {
-                setTimeout(() => {
-                    state.coinPrice += 0.00000420;
-                    state.globalTaps += 1;
-                    state.milestoneProgress += 25;
-                    visitBoostBadge.classList.remove('hidden');
-                    updateEconomyUI();
-                    spawnFloatingGain('🚪 +VISIT ENTRY BOOST!');
-                }, 450);
-            }
-
-            // Audio Mute Toggle
-            muteToggleBtn.addEventListener('click', () => {
-                state.isMuted = !state.isMuted;
-                muteIcon.textContent = state.isMuted ? '🔇' : '🔊';
-            });
-
-            // Buy Modal Open/Close
-            openBuyModalBtn.addEventListener('click', () => {
-                buyModal.classList.remove('hidden');
-                buyModal.classList.add('flex');
-            });
-
-            closeBuyModalBtn.addEventListener('click', () => {
-                buyModal.classList.add('hidden');
-                buyModal.classList.remove('flex');
-            });
-
-            buyModal.addEventListener('click', (e) => {
-                if (e.target === buyModal) {
-                    buyModal.classList.add('hidden');
-                    buyModal.classList.remove('flex');
-                }
-            });
-
-            // Safe Clipboard Copy using execCommand fallback for iframe environments
-            copyContractBtn.addEventListener('click', () => {
-                const textToCopy = contractAddressText.textContent.trim();
-                const tempInput = document.createElement('textarea');
-                tempInput.value = textToCopy;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                try {
-                    document.execCommand('copy');
-                    copyFeedback.classList.remove('hidden');
-                    setTimeout(() => copyFeedback.classList.add('hidden'), 2500);
-                } catch (err) {
-                    console.error('Copy failed', err);
-                }
-                document.body.removeChild(tempInput);
-            });
-
-            // Simulate DEX Buy inside Modal
-            simulateBuyBtn.addEventListener('click', () => {
-                buyModal.classList.add('hidden');
-                buyModal.classList.remove('flex');
-                playSplashSound(2.2, 1.15);
-                triggerDirectionalSplash(1, 2.1);
-                crankValue(500, 3.0);
-                actionCallout.textContent = '🐋 WHALE BUY DETECTED! +500 PRESSURE!';
-            });
-
-            // Boot everything cleanly on window load
-            window.onload = function () {
-                updateEconomyUI();
-                renderSplatterLoop();
-                triggerVisitEntryBoost();
-            };
-        })();
-    </script>
+    <!-- Live Value & Global Counter Strip -->
+    <div class="grid grid-cols-3 gap-2.5 mt-3">
+      <div class="glass-panel rounded-xl p-3 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">$NUT Value</span>
+          <span id="visitBadge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">+VISIT BOOST!</span>
+        </div>
+        <div id="tokenPrice" class="font-display text-base sm:text-xl font-bold text-emerald-400 mt-0.5 tracking-tight">
+          $0.00042489
+        </div>
+        <div id="priceChangePct" class="text-[10px] text-emerald-300/90 font-semibold">+421.69% (24h)</div>
+      </div>
+
+      <div class="glass-panel rounded-xl p-3">
+        <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold block">Global Busts</span>
+        <div id="globalBustCount" class="font-display text-base sm:text-xl font-bold text-white mt-0.5">
+          1,420,881
+        </div>
+        <div class="text-[10px] text-zinc-400">Your Busts: <span id="userBustCount" class="text-rose-400 font-bold">0</span></div>
+      </div>
+
+      <div class="glass-panel rounded-xl p-3">
+        <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold block">Pressure / Combo</span>
+        <div id="comboDisplay" class="font-display text-base sm:text-xl font-bold text-amber-300 mt-0.5">
+          1.0x
+        </div>
+        <div id="statusLabel" class="text-[10px] text-zinc-400 truncate">Tap or Hold!</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Center Interactive Button Arena -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 py-4 z-20 relative">
+    <div id="chargeHint" class="mb-4 text-xs font-bold uppercase tracking-widest text-zinc-300 bg-zinc-900/80 border border-zinc-700/80 px-3.5 py-1.5 rounded-full shadow">
+      👇 Tap Rapidly or Hold to Charge Pressure
+    </div>
+
+    <div class="relative flex items-center justify-center">
+      <svg class="w-64 h-64 sm:w-72 sm:h-72 -rotate-90 pointer-events-none" viewBox="0 0 260 260">
+        <circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" />
+        <circle id="chargeRing" cx="130" cy="130" r="118" fill="none" stroke="url(#ringGrad)" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741" />
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#34d399" />
+            <stop offset="50%" stop-color="#fbbf24" />
+            <stop offset="100%" stop-color="#fb7185" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <button id="nutBtn" class="nut-button absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full flex flex-col items-center justify-center text-center cursor-pointer focus:outline-none">
+        <span class="text-4xl sm:text-5xl mb-1 drop-shadow">💦</span>
+        <span class="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white drop-shadow-md">BUST A NUT</span>
+        <span id="btnSubtext" class="text-[11px] font-extrabold uppercase tracking-widest text-rose-100/90 mt-1 bg-black/25 px-2.5 py-0.5 rounded-full">
+          Hold or Multi-Tap
+        </span>
+      </button>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-400 max-w-md text-center">
+      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">👆 <strong class="text-zinc-200">1x Tap:</strong> Center Splash</span>
+      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">✌️ <strong class="text-zinc-200">2x / 3x Rapid Tap:</strong> Multi-Corner Shots</span>
+      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">🔥 <strong class="text-zinc-200">Hold Down:</strong> Mega Pressure Blast</span>
+    </div>
+  </main>
+
+  <!-- Bottom Utility & Wipe Bar -->
+  <footer class="w-full max-w-2xl mx-auto px-4 pb-4 pt-2 z-20">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-zinc-400 truncate">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Global Visits: <strong id="globalVisitCount" class="text-zinc-200">14,821</strong></span>
+      </div>
+      <button id="wipeBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold border border-zinc-700 transition">
+        🧻 Wipe Screen
+      </button>
+    </div>
+  </footer>
+
+  <!-- Buy Anywhere DEX Modal -->
+  <div id="buyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-zinc-700 shadow-2xl relative">
+      <button id="closeBuyModal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center font-bold">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-2xl">
+          🥜
+        </div>
+        <div>
+          <h2 class="font-display text-xl font-bold text-white">Buy $NUT Anywhere</h2>
+          <p class="text-xs text-zinc-400">Paste Contract Address into any DEX or Wallet</p>
+        </div>
+      </div>
+
+      <div class="bg-zinc-950/90 border border-zinc-800 rounded-xl p-3 mb-4">
+        <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-bold mb-1">Official $NUT Contract Address (CA)</div>
+        <div class="flex items-center justify-between gap-2">
+          <code id="contractAddress" class="text-xs text-emerald-400 font-mono truncate">0x69420NUT0000000000000000000000000000BUST</code>
+          <button id="copyCaBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-bold text-xs shrink-0 hover:bg-emerald-400 transition">
+            Copy CA
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <a href="https://app.uniswap.org/" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-center gap-2 p-3 rounded-xl bg-pink-500/15 border border-pink-500/30 hover:bg-pink-500/25 text-pink-200 font-bold text-xs transition">
+          🦄 Uniswap (ETH/Base)
+        </a>
+        <a href="https://jup.ag/" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-center gap-2 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs transition">
+          🪐 Jupiter (Solana)
+        </a>
+        <a href="https://raydium.io/swap/" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-center gap-2 p-3 rounded-xl bg-indigo-500/15 border border-indigo-500/30 hover:bg-indigo-500/25 text-indigo-200 font-bold text-xs transition">
+          ⚡ Raydium DEX
+        </a>
+        <a href="https://pancakeswap.finance/swap" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-center gap-2 p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-amber-200 font-bold text-xs transition">
+          🥞 PancakeSwap (BNB)
+        </a>
+      </div>
+
+      <p class="text-[11px] text-zinc-400 text-center">
+        0% Buy/Sell Tax • Liquidity Locked • Every site visit &amp; button press boosts community hype!
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // --- LIVE FIREBASE GLOBAL DATABASE CONFIG ---
+    const DB_URL = 'https://thebust-a-nut-default-rtdb.firebaseio.com';
+    const STATS_ENDPOINT = `${DB_URL}/stats.json`;
+
+    // --- 1. AUDIO SYNTHESIZER ---
+    let soundEnabled = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playBustSound(intensity = 1) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const startFreq = 180 + Math.random() * 70;
+        const peakFreq = 420 + intensity * 180;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(peakFreq, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.24);
+
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+
+        const bufferSize = audioCtx.sampleRate * 0.16;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.045));
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 950 + intensity * 350;
+        filter.Q.value = 1.4;
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.28 * Math.min(intensity, 1.8), now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    // --- 2. CANVAS SPLATTER & DRIP ENGINE ---
+    const canvas = document.getElementById('splatterCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const splatters = [];
+
+    function spawnSplatter(x, y, power = 1) {
+      const blobCount = Math.floor(10 + power * 10);
+      const baseRadius = 26 + power * 22;
+
+      for (let i = 0; i < blobCount; i++) {
+        const angle = (Math.PI * 2 * i) / blobCount + (Math.random() - 0.5) * 0.45;
+        const dist = i === 0 ? 0 : (12 + Math.random() * baseRadius * 1.45);
+        const r = i === 0
+          ? baseRadius * (0.75 + Math.random() * 0.25)
+          : Math.max(5, baseRadius * (0.14 + Math.random() * 0.28) * (1 - dist / (baseRadius * 2.2)));
+
+        splatters.push({
+          x: x + Math.cos(angle) * dist,
+          y: y + Math.sin(angle) * dist,
+          r,
+          dripSpeed: (0.18 + Math.random() * 0.45) * (r / 22),
+          dripLength: 0,
+          maxDrip: r * (1.2 + Math.random() * 2.8),
+          alpha: 0.96,
+          createdAt: performance.now()
+        });
+      }
+
+      if (splatters.length > 260) {
+        splatters.splice(0, splatters.length - 260);
+      }
+    }
+
+    function renderSplatters(now) {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = splatters.length - 1; i >= 0; i--) {
+        const s = splatters[i];
+        const age = (now - s.createdAt) / 1000;
+
+        if (s.dripLength < s.maxDrip) {
+          s.dripLength += s.dripSpeed;
+        }
+        if (age > 7) {
+          s.alpha -= 0.004;
+        }
+        if (s.alpha <= 0) {
+          splatters.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+
+        const grad = ctx.createRadialGradient(
+          s.x - s.r * 0.28, s.y - s.r * 0.28, s.r * 0.1,
+          s.x, s.y, s.r
+        );
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.65, '#f8fafc');
+        grad.addColorStop(1, '#e2e8f0');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.dripLength > 1) {
+          ctx.beginPath();
+          ctx.moveTo(s.x - s.r * 0.38, s.y);
+          ctx.quadraticCurveTo(s.x, s.y + s.dripLength, s.x + s.r * 0.38, s.y);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y + s.dripLength * 0.72, s.r * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.26, s.r * 0.14, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderSplatters);
+    }
+    requestAnimationFrame(renderSplatters);
+
+    document.getElementById('wipeBtn').addEventListener('click', () => {
+      splatters.length = 0;
+      ctx.clearRect(0, 0, width, height);
+    });
+
+    // --- 3. GLOBAL FIREBASE REALTIME SYNC & VALUE ENGINE ---
+    let price = 0.00042489;
+    let globalBusts = 1420881;
+    let globalVisits = 14821;
+    let userBusts = parseInt(localStorage.getItem('nut_user_busts') || '0', 10);
+
+    let pendingBusts = 0;
+    let pendingVisits = 0;
+    let pendingPriceGain = 0;
+    let isSyncing = false;
+
+    const priceEl = document.getElementById('tokenPrice');
+    const globalBustEl = document.getElementById('globalBustCount');
+    const globalVisitEl = document.getElementById('globalVisitCount');
+    const userBustEl = document.getElementById('userBustCount');
+    const comboEl = document.getElementById('comboDisplay');
+    const statusEl = document.getElementById('statusLabel');
+
+    function updateMetricsUI() {
+      priceEl.textContent = '$' + price.toFixed(8);
+      globalBustEl.textContent = Math.floor(globalBusts).toLocaleString();
+      globalVisitEl.textContent = Math.floor(globalVisits).toLocaleString();
+      userBustEl.textContent = userBusts.toLocaleString();
+    }
+    updateMetricsUI();
+
+    function spawnFloatingGain(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'floating-ticker font-display font-bold text-sm sm:text-base text-emerald-300 drop-shadow';
+      el.style.left = Math.min(width - 130, Math.max(16, x - 45)) + 'px';
+      el.style.top = Math.max(70, y - 20) + 'px';
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1050);
+    }
+
+    async function syncWithFirebase(isInitialVisit = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+
+      try {
+        const res = await fetch(STATS_ENDPOINT);
+        const data = await res.json();
+
+        if (!data) {
+          const initialData = {
+            currentPrice: price + pendingPriceGain + (isInitialVisit ? 0.00000420 : 0),
+            totalVisits: globalVisits + pendingVisits + (isInitialVisit ? 1 : 0),
+            totalBusts: globalBusts + pendingBusts
+          };
+          pendingBusts = 0;
+          pendingVisits = 0;
+          pendingPriceGain = 0;
+
+          await fetch(STATS_ENDPOINT, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(initialData)
+          });
+
+          price = initialData.currentPrice;
+          globalVisits = initialData.totalVisits;
+          globalBusts = initialData.totalBusts;
+          updateMetricsUI();
+          isSyncing = false;
+          return;
+        }
+
+        const addBusts = pendingBusts;
+        const addVisits = pendingVisits + (isInitialVisit ? 1 : 0);
+        const addPrice = pendingPriceGain + (isInitialVisit ? 0.00000420 : 0);
+
+        const nextPrice = Number(data.currentPrice || 0.00042489) + addPrice;
+        const nextVisits = Number(data.totalVisits || 14821) + addVisits;
+        const nextBusts = Number(data.totalBusts || 1420881) + addBusts;
+
+        if (addBusts > 0 || addVisits > 0) {
+          pendingBusts -= addBusts;
+          pendingVisits -= Math.max(0, addVisits - (isInitialVisit ? 1 : 0));
+          pendingPriceGain -= (addPrice - (isInitialVisit ? 0.00000420 : 0));
+
+          await fetch(STATS_ENDPOINT, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              currentPrice: nextPrice,
+              totalVisits: nextVisits,
+              totalBusts: nextBusts
+            })
+          });
+        }
+
+        price = nextPrice + pendingPriceGain;
+        globalVisits = nextVisits + pendingVisits;
+        globalBusts = nextBusts + pendingBusts;
+        updateMetricsUI();
+      } catch (err) {
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // Automatic Entry Visit Boost synced globally on Page Load
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        globalVisits += 1;
+        price += 0.00000420;
+        updateMetricsUI();
+        spawnFloatingGain(width * 0.5, 130, '+$0.00000420 GLOBAL VISIT PUMP!');
+        syncWithFirebase(true);
+      }, 450);
+
+      setInterval(() => syncWithFirebase(false), 2500);
+    });
+
+    // --- 4. MULTI-TAP & HOLD-TO-CHARGE LOGIC ---
+    const nutBtn = document.getElementById('nutBtn');
+    const chargeRing = document.getElementById('chargeRing');
+    const btnSubtext = document.getElementById('btnSubtext');
+    const CIRCUMFERENCE = 741;
+
+    let isHolding = false;
+    let holdStart = 0;
+    let chargeFrame = null;
+    let tapStreak = 0;
+    let lastTapTime = 0;
+
+    function getTargetCoordinates(streak) {
+      const marginX = Math.max(70, width * 0.14);
+      const marginY = Math.max(130, height * 0.18);
+
+      if (streak <= 1) {
+        return [{ x: width * 0.5 + (Math.random() - 0.5) * 80, y: height * 0.52 + (Math.random() - 0.5) * 60 }];
+      } else if (streak === 2) {
+        return [
+          { x: width - marginX, y: marginY },
+          { x: marginX, y: height - marginY }
+        ];
+      } else {
+        const corners = [
+          { x: marginX, y: marginY },
+          { x: width - marginX, y: marginY },
+          { x: marginX, y: height - marginY },
+          { x: width - marginX, y: height - marginY }
+        ];
+        return corners.sort(() => 0.5 - Math.random()).slice(0, 3);
+      }
+    }
+
+    function updateChargeLoop(now) {
+      if (!isHolding) return;
+      const elapsed = now - holdStart;
+      const progress = Math.min(elapsed / 1600, 1);
+
+      chargeRing.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
+      if (elapsed > 180) {
+        nutBtn.classList.add('charging');
+        const mult = (1 + progress * 4).toFixed(1);
+        comboEl.textContent = mult + 'x';
+        statusEl.textContent = progress >= 1 ? 'MAX PRESSURE! RELEASE!' : 'Charging Pressure...';
+        btnSubtext.textContent = Math.round(progress * 100) + '% CHARGED';
+      }
+
+      chargeFrame = requestAnimationFrame(updateChargeLoop);
+    }
+
+    function startPress(e) {
+      e.preventDefault();
+      isHolding = true;
+      holdStart = performance.now();
+      nutBtn.classList.add('pressed');
+      chargeFrame = requestAnimationFrame(updateChargeLoop);
+    }
+
+    function endPress(e) {
+      if (!isHolding) return;
+      e.preventDefault();
+      isHolding = false;
+      cancelAnimationFrame(chargeFrame);
+
+      nutBtn.classList.remove('pressed', 'charging');
+      chargeRing.style.strokeDashoffset = CIRCUMFERENCE;
+      btnSubtext.textContent = 'Hold or Multi-Tap';
+
+      const now = performance.now();
+      const holdDuration = now - holdStart;
+
+      if (now - lastTapTime < 450) {
+        tapStreak = Math.min(tapStreak + 1, 4);
+      } else {
+        tapStreak = 1;
+      }
+      lastTapTime = now;
+
+      let power = 1;
+      let targets = [];
+      let label = 'Single Shot!';
+
+      if (holdDuration >= 320) {
+        const chargeRatio = Math.min(holdDuration / 1600, 1);
+        power = 1.4 + chargeRatio * 1.8;
+        targets = [
+          { x: width * 0.5, y: height * 0.48 },
+          { x: width * 0.22, y: height * 0.24 },
+          { x: width * 0.78, y: height * 0.26 },
+          { x: width * 0.25, y: height * 0.76 },
+          { x: width * 0.75, y: height * 0.74 }
+        ].slice(0, chargeRatio > 0.75 ? 5 : 3);
+        label = chargeRatio > 0.75 ? 'MEGA OVERLOAD!!' : 'Charged Blast!';
+      } else {
+        power = 0.9 + tapStreak * 0.25;
+        targets = getTargetCoordinates(tapStreak);
+        label = tapStreak === 1 ? 'Center Splash!' : tapStreak === 2 ? 'DOUBLE CORNER!' : 'TRIPLE FRENZY!!';
+      }
+
+      targets.forEach((pt, idx) => {
+        setTimeout(() => {
+          spawnSplatter(pt.x, pt.y, power);
+          playBustSound(power);
+        }, idx * 55);
+      });
+
+      const bustGain = targets.length;
+      const priceGain = 0.00000069 * bustGain * power;
+      price += priceGain;
+      globalBusts += bustGain;
+      userBusts += bustGain;
+      localStorage.setItem('nut_user_busts', userBusts);
+
+      pendingBusts += bustGain;
+      pendingPriceGain += priceGain;
+
+      const displayMult = (power * (tapStreak > 1 ? 1.25 : 1)).toFixed(1);
+      comboEl.textContent = displayMult + 'x';
+      statusEl.textContent = label;
+      updateMetricsUI();
+
+      const primaryTarget = targets[0] || { x: width * 0.5, y: height * 0.45 };
+      spawnFloatingGain(primaryTarget.x, primaryTarget.y, '+$' + priceGain.toFixed(8));
+      syncWithFirebase(false);
+    }
+
+    nutBtn.addEventListener('pointerdown', startPress);
+    nutBtn.addEventListener('pointerup', endPress);
+    nutBtn.addEventListener('pointercancel', endPress);
+
+    // --- 5. BUY MODAL & CONTRACT COPY ---
+    const buyModal = document.getElementById('buyModal');
+    document.getElementById('openBuyModal').addEventListener('click', () => {
+      buyModal.classList.remove('hidden');
+      buyModal.classList.add('flex');
+    });
+    document.getElementById('closeBuyModal').addEventListener('click', () => {
+      buyModal.classList.add('hidden');
+      buyModal.classList.remove('flex');
+    });
+    buyModal.addEventListener('click', (e) => {
+      if (e.target === buyModal) {
+        buyModal.classList.add('hidden');
+        buyModal.classList.remove('flex');
+      }
+    });
+
+    document.getElementById('copyCaBtn').addEventListener('click', (e) => {
+      const ca = document.getElementById('contractAddress').textContent;
+      navigator.clipboard.writeText(ca);
+      const btn = e.currentTarget;
+      btn.textContent = 'Copied! ✓';
+      setTimeout(() => (btn.textContent = 'Copy CA'), 1800);
+    });
+  </script>
 </body>
 </html>
