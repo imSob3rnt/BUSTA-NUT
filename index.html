@@ -178,8 +178,8 @@
     </div>
 
     <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-400 max-w-md text-center">
-      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">👆 <strong class="text-zinc-200">1x Tap:</strong> Center Splash</span>
-      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">✌️ <strong class="text-zinc-200">2x / 3x Rapid Tap:</strong> Multi-Corner Shots</span>
+      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">👆 <strong class="text-zinc-200">1x Tap:</strong> Random Splash</span>
+      <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">✌️ <strong class="text-zinc-200">2x / 3x Rapid Tap:</strong> Multi-Shot Frenzy</span>
       <span class="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1 rounded-lg">🔥 <strong class="text-zinc-200">Hold Down:</strong> Mega Pressure Blast</span>
     </div>
   </main>
@@ -532,7 +532,7 @@
       setInterval(() => syncWithFirebase(false), 2500);
     });
 
-    // --- 4. MULTI-TAP & HOLD-TO-CHARGE LOGIC ---
+    // --- 4. MULTI-TAP & HOLD-TO-CHARGE LOGIC (FULLY RANDOMIZED) ---
     const nutBtn = document.getElementById('nutBtn');
     const chargeRing = document.getElementById('chargeRing');
     const btnSubtext = document.getElementById('btnSubtext');
@@ -545,25 +545,18 @@
     let lastTapTime = 0;
 
     function getTargetCoordinates(streak) {
-      const marginX = Math.max(70, width * 0.14);
-      const marginY = Math.max(130, height * 0.18);
+      const marginX = 60;
+      const marginY = 90;
+      const count = streak <= 1 ? 1 : streak === 2 ? 2 : 3;
+      const targets = [];
 
-      if (streak <= 1) {
-        return [{ x: width * 0.5 + (Math.random() - 0.5) * 80, y: height * 0.52 + (Math.random() - 0.5) * 60 }];
-      } else if (streak === 2) {
-        return [
-          { x: width - marginX, y: marginY },
-          { x: marginX, y: height - marginY }
-        ];
-      } else {
-        const corners = [
-          { x: marginX, y: marginY },
-          { x: width - marginX, y: marginY },
-          { x: marginX, y: height - marginY },
-          { x: width - marginX, y: height - marginY }
-        ];
-        return corners.sort(() => 0.5 - Math.random()).slice(0, 3);
+      for (let i = 0; i < count; i++) {
+        targets.push({
+          x: marginX + Math.random() * (width - marginX * 2),
+          y: marginY + Math.random() * (height - marginY * 2)
+        });
       }
+      return targets;
     }
 
     function updateChargeLoop(now) {
@@ -619,18 +612,19 @@
       if (holdDuration >= 320) {
         const chargeRatio = Math.min(holdDuration / 1600, 1);
         power = 1.4 + chargeRatio * 1.8;
-        targets = [
-          { x: width * 0.5, y: height * 0.48 },
-          { x: width * 0.22, y: height * 0.24 },
-          { x: width * 0.78, y: height * 0.26 },
-          { x: width * 0.25, y: height * 0.76 },
-          { x: width * 0.75, y: height * 0.74 }
-        ].slice(0, chargeRatio > 0.75 ? 5 : 3);
+        const blastCount = chargeRatio > 0.75 ? 5 : 3;
+        targets = [];
+        for (let i = 0; i < blastCount; i++) {
+          targets.push({
+            x: 60 + Math.random() * (width - 120),
+            y: 90 + Math.random() * (height - 180)
+          });
+        }
         label = chargeRatio > 0.75 ? 'MEGA OVERLOAD!!' : 'Charged Blast!';
       } else {
         power = 0.9 + tapStreak * 0.25;
         targets = getTargetCoordinates(tapStreak);
-        label = tapStreak === 1 ? 'Center Splash!' : tapStreak === 2 ? 'DOUBLE CORNER!' : 'TRIPLE FRENZY!!';
+        label = tapStreak === 1 ? 'Random Splash!' : tapStreak === 2 ? 'DOUBLE SHOT!' : 'TRIPLE FRENZY!!';
       }
 
       targets.forEach((pt, idx) => {
