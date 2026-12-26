@@ -81,11 +81,71 @@
       backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
+
+    /* Floating Side Nut Live Counter */
+    .nut-side-flag {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 8px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.88);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nut-side-flag:hover {
+      transform: translateY(-50%) scale(1.05);
+      border-color: rgba(52, 211, 153, 0.75);
+    }
+
+    .nut-side-flag.collapsed {
+      padding: 8px;
+    }
+
+    .nut-side-flag.collapsed .nut-flag-details {
+      display: none;
+    }
+
+    .nut-flag-label {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between relative">
 
   <canvas id="splatterCanvas"></canvas>
+
+  <!-- Floating Side Nut Live Counter Flag -->
+  <button
+    id="liveNutFlag"
+    type="button"
+    class="nut-side-flag"
+    title="Live people on site (tap to collapse/expand)"
+    aria-live="polite"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+    <span class="text-lg leading-none" aria-hidden="true">🥜</span>
+    <span class="nut-flag-details flex flex-col items-center gap-1">
+      <span id="liveUsersCount" class="font-display text-sm font-bold text-emerald-300 leading-none">1</span>
+      <span class="nut-flag-label">PUMPING</span>
+    </span>
+  </button>
 
   <!-- Top Header & Dex Action Bar -->
   <header class="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 z-20">
@@ -190,6 +250,8 @@
       <div class="flex items-center gap-2 text-zinc-400 truncate">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
         <span>Global Visits: <strong id="globalVisitCount" class="text-zinc-200">14,821</strong></span>
+        <span class="text-zinc-600">•</span>
+        <span>Active Now: <strong id="activeNowFooter" class="text-emerald-300">1</strong></span>
       </div>
       <button id="wipeBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold border border-zinc-700 transition">
         🧻 Wipe Screen
@@ -253,6 +315,7 @@
     // --- LIVE FIREBASE GLOBAL DATABASE CONFIG ---
     const DB_URL = 'https://thebust-a-nut-default-rtdb.firebaseio.com';
     const STATS_ENDPOINT = `${DB_URL}/stats.json`;
+    const PRESENCE_ENDPOINT = `${DB_URL}/presence.json`;
 
     // --- 1. AUDIO SYNTHESIZER ---
     let soundEnabled = true;
@@ -434,6 +497,8 @@
     const userBustEl = document.getElementById('userBustCount');
     const comboEl = document.getElementById('comboDisplay');
     const statusEl = document.getElementById('statusLabel');
+    const liveUsersEl = document.getElementById('liveUsersCount');
+    const activeNowFooterEl = document.getElementById('activeNowFooter');
 
     function updateMetricsUI() {
       priceEl.textContent = '$' + price.toFixed(8);
@@ -481,184 +546,212 @@
           globalVisits = initialData.totalVisits;
           globalBusts = initialData.totalBusts;
           updateMetricsUI();
-          isSyncing = false;
           return;
         }
 
-        const addBusts = pendingBusts;
-        const addVisits = pendingVisits + (isInitialVisit ? 1 : 0);
-        const addPrice = pendingPriceGain + (isInitialVisit ? 0.00000420 : 0);
+        const nextData = {
+          currentPrice: Math.max(Number(data.currentPrice) || price, price) + pendingPriceGain + (isInitialVisit ? 0.00000420 : 0),
+          totalVisits: Math.max(Number(data.totalVisits) || globalVisits, globalVisits) + pendingVisits + (isInitialVisit ? 1 : 0),
+          totalBusts: Math.max(Number(data.totalBusts) || globalBusts, globalBusts) + pendingBusts
+        };
 
-        const nextPrice = Number(data.currentPrice || 0.00042489) + addPrice;
-        const nextVisits = Number(data.totalVisits || 14821) + addVisits;
-        const nextBusts = Number(data.totalBusts || 1420881) + addBusts;
+        const hadPending = pendingBusts > 0 || pendingVisits > 0 || pendingPriceGain > 0 || isInitialVisit;
+        pendingBusts = 0;
+        pendingVisits = 0;
+        pendingPriceGain = 0;
 
-        if (addBusts > 0 || addVisits > 0) {
-          pendingBusts -= addBusts;
-          pendingVisits -= Math.max(0, addVisits - (isInitialVisit ? 1 : 0));
-          pendingPriceGain -= (addPrice - (isInitialVisit ? 0.00000420 : 0));
-
+        if (hadPending) {
           await fetch(STATS_ENDPOINT, {
-            method: 'PATCH',
+            method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              currentPrice: nextPrice,
-              totalVisits: nextVisits,
-              totalBusts: nextBusts
-            })
+            body: JSON.stringify(nextData)
           });
         }
 
-        price = nextPrice + pendingPriceGain;
-        globalVisits = nextVisits + pendingVisits;
-        globalBusts = nextBusts + pendingBusts;
+        price = nextData.currentPrice;
+        globalVisits = nextData.totalVisits;
+        globalBusts = nextData.totalBusts;
         updateMetricsUI();
-      } catch (err) {
+      } catch (e) {
+        // Offline / rules-blocked fallback keeps local UI responsive
       } finally {
         isSyncing = false;
       }
     }
 
-    // Automatic Entry Visit Boost synced globally on Page Load
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        globalVisits += 1;
-        price += 0.00000420;
-        updateMetricsUI();
-        spawnFloatingGain(width * 0.5, 130, '+$0.00000420 GLOBAL VISIT PUMP!');
-        syncWithFirebase(true);
-      }, 450);
+    // --- 4. LIVE PRESENCE (ACTIVE VIEWERS ON SITE) ---
+    const sessionId = 'sess_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+    const STALE_MS = 28000;
+    let lastBustAt = 0;
+    let fallbackPeers = new Map();
 
-      setInterval(() => syncWithFirebase(false), 2500);
+    const flagBtn = document.getElementById('liveNutFlag');
+    flagBtn.addEventListener('click', () => {
+      flagBtn.classList.toggle('collapsed');
     });
 
-    // --- 4. MULTI-TAP & HOLD-TO-CHARGE LOGIC (FULLY RANDOMIZED) ---
+    function setLiveViewerCount(count) {
+      const safe = Math.max(1, Number(count) || 1);
+      liveUsersEl.textContent = safe.toLocaleString();
+      activeNowFooterEl.textContent = safe.toLocaleString();
+    }
+
+    function updateFallbackPresence() {
+      const now = Date.now();
+      fallbackPeers.set(sessionId, { ts: now, pumping: now - lastBustAt < 6000 });
+      for (const [id, entry] of fallbackPeers.entries()) {
+        if (now - entry.ts > STALE_MS) fallbackPeers.delete(id);
+      }
+      setLiveViewerCount(fallbackPeers.size);
+    }
+
+    let bc = null;
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel('nut_live_presence');
+      bc.onmessage = (ev) => {
+        if (!ev.data || !ev.data.id) return;
+        fallbackPeers.set(ev.data.id, { ts: Date.now(), pumping: !!ev.data.pumping });
+        updateFallbackPresence();
+      };
+    }
+
+    async function heartbeatPresence() {
+      const now = Date.now();
+      const pumping = now - lastBustAt < 6000;
+      updateFallbackPresence();
+      if (bc) bc.postMessage({ id: sessionId, pumping });
+
+      try {
+        await fetch(`${DB_URL}/presence/${sessionId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lastSeen: now, pumping })
+        });
+
+        const res = await fetch(PRESENCE_ENDPOINT);
+        if (!res.ok) return;
+        const map = await res.json();
+        if (!map || typeof map !== 'object') {
+          setLiveViewerCount(1);
+          return;
+        }
+
+        let active = 0;
+        const staleIds = [];
+        for (const [id, entry] of Object.entries(map)) {
+          const ts = Number(entry?.lastSeen || 0);
+          if (now - ts <= STALE_MS) {
+            active++;
+          } else {
+            staleIds.push(id);
+          }
+        }
+        setLiveViewerCount(active || 1);
+
+        // Clean up expired sessions best-effort
+        for (const id of staleIds.slice(0, 5)) {
+          fetch(`${DB_URL}/presence/${id}.json`, { method: 'DELETE' }).catch(() => {});
+        }
+      } catch (e) {
+        updateFallbackPresence();
+      }
+    }
+
+    // --- 5. INTERACTION ENGINE (TAP, MULTI-TAP, HOLD TO CHARGE) ---
     const nutBtn = document.getElementById('nutBtn');
     const chargeRing = document.getElementById('chargeRing');
     const btnSubtext = document.getElementById('btnSubtext');
-    const CIRCUMFERENCE = 741;
+    const RING_CIRCUMFERENCE = 741;
 
     let isHolding = false;
     let holdStart = 0;
-    let chargeFrame = null;
-    let tapStreak = 0;
-    let lastTapTime = 0;
+    let holdRaf = null;
+    let tapTimestamps = [];
+    let combo = 1.0;
 
-    function getTargetCoordinates(streak) {
-      const marginX = 60;
-      const marginY = 90;
-      const count = streak <= 1 ? 1 : streak === 2 ? 2 : 3;
-      const targets = [];
+    function triggerBust(clientX, clientY, power = 1, label = null) {
+      const now = Date.now();
+      lastBustAt = now;
 
-      for (let i = 0; i < count; i++) {
-        targets.push({
-          x: marginX + Math.random() * (width - marginX * 2),
-          y: marginY + Math.random() * (height - marginY * 2)
-        });
+      tapTimestamps = tapTimestamps.filter(t => now - t < 900);
+      tapTimestamps.push(now);
+      const burstCount = tapTimestamps.length >= 3 ? 3 : (tapTimestamps.length === 2 ? 2 : 1);
+
+      combo = Math.min(5.0, Number((1 + (burstCount - 1) * 0.5 + (power - 1) * 0.6).toFixed(1)));
+      comboEl.textContent = combo.toFixed(1) + 'x';
+
+      const totalShots = Math.max(1, Math.round(burstCount * power));
+      const gain = 0.00000018 * totalShots * combo;
+
+      price += gain;
+      globalBusts += totalShots;
+      userBusts += totalShots;
+      pendingBusts += totalShots;
+      pendingPriceGain += gain;
+
+      localStorage.setItem('nut_user_busts', String(userBusts));
+      updateMetricsUI();
+      playBustSound(Math.min(2.2, power * (0.8 + burstCount * 0.25)));
+
+      const rect = nutBtn.getBoundingClientRect();
+      const originX = typeof clientX === 'number' && clientX > 0 ? clientX : rect.left + rect.width / 2;
+      const originY = typeof clientY === 'number' && clientY > 0 ? clientY : rect.top + rect.height / 2;
+
+      for (let s = 0; s < Math.min(totalShots, 5); s++) {
+        const jx = originX + (Math.random() - 0.5) * 140;
+        const jy = originY + (Math.random() - 0.5) * 140;
+        spawnSplatter(jx, jy, Math.min(2.2, power * (0.7 + s * 0.15)));
       }
-      return targets;
+
+      const tickerText = label || (burstCount > 1 ? `${burstCount}x FRENZY +${totalShots}` : `+${totalShots} BUST`);
+      spawnFloatingGain(originX, originY, tickerText);
+      statusEl.textContent = burstCount >= 3 ? 'TRIPLE FRENZY!' : (power > 1.5 ? 'MEGA BLAST!' : 'PUMPING!');
     }
 
-    function updateChargeLoop(now) {
+    function updateChargeLoop() {
       if (!isHolding) return;
-      const elapsed = now - holdStart;
-      const progress = Math.min(elapsed / 1600, 1);
-
-      chargeRing.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
-
-      if (elapsed > 180) {
-        nutBtn.classList.add('charging');
-        const mult = (1 + progress * 4).toFixed(1);
-        comboEl.textContent = mult + 'x';
-        statusEl.textContent = progress >= 1 ? 'MAX PRESSURE! RELEASE!' : 'Charging Pressure...';
-        btnSubtext.textContent = Math.round(progress * 100) + '% CHARGED';
-      }
-
-      chargeFrame = requestAnimationFrame(updateChargeLoop);
+      const elapsed = (performance.now() - holdStart) / 1000;
+      const progress = Math.min(1, elapsed / 1.8);
+      chargeRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - progress));
+      btnSubtext.textContent = progress >= 1 ? 'RELEASE MEGA BLAST!' : `CHARGING ${Math.round(progress * 100)}%`;
+      holdRaf = requestAnimationFrame(updateChargeLoop);
     }
 
-    function startPress(e) {
+    nutBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       isHolding = true;
       holdStart = performance.now();
-      nutBtn.classList.add('pressed');
-      chargeFrame = requestAnimationFrame(updateChargeLoop);
-    }
+      nutBtn.classList.add('pressed', 'charging');
+      chargeRing.style.transition = 'none';
+      holdRaf = requestAnimationFrame(updateChargeLoop);
+    });
 
-    function endPress(e) {
+    function releaseHold(e) {
       if (!isHolding) return;
-      e.preventDefault();
       isHolding = false;
-      cancelAnimationFrame(chargeFrame);
-
+      cancelAnimationFrame(holdRaf);
       nutBtn.classList.remove('pressed', 'charging');
-      chargeRing.style.strokeDashoffset = CIRCUMFERENCE;
+
+      const elapsedSec = (performance.now() - holdStart) / 1000;
+      chargeRing.style.transition = 'stroke-dashoffset 0.25s ease-out';
+      chargeRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
       btnSubtext.textContent = 'Hold or Multi-Tap';
 
-      const now = performance.now();
-      const holdDuration = now - holdStart;
+      const x = e?.clientX;
+      const y = e?.clientY;
 
-      if (now - lastTapTime < 450) {
-        tapStreak = Math.min(tapStreak + 1, 4);
+      if (elapsedSec >= 0.65) {
+        const power = Math.min(2.5, 1.4 + elapsedSec * 0.6);
+        triggerBust(x, y, power, `🔥 MEGA +${Math.round(power * 2)}`);
       } else {
-        tapStreak = 1;
+        triggerBust(x, y, 1);
       }
-      lastTapTime = now;
-
-      let power = 1;
-      let targets = [];
-      let label = 'Single Shot!';
-
-      if (holdDuration >= 320) {
-        const chargeRatio = Math.min(holdDuration / 1600, 1);
-        power = 1.4 + chargeRatio * 1.8;
-        const blastCount = chargeRatio > 0.75 ? 5 : 3;
-        targets = [];
-        for (let i = 0; i < blastCount; i++) {
-          targets.push({
-            x: 60 + Math.random() * (width - 120),
-            y: 90 + Math.random() * (height - 180)
-          });
-        }
-        label = chargeRatio > 0.75 ? 'MEGA OVERLOAD!!' : 'Charged Blast!';
-      } else {
-        power = 0.9 + tapStreak * 0.25;
-        targets = getTargetCoordinates(tapStreak);
-        label = tapStreak === 1 ? 'Random Splash!' : tapStreak === 2 ? 'DOUBLE SHOT!' : 'TRIPLE FRENZY!!';
-      }
-
-      targets.forEach((pt, idx) => {
-        setTimeout(() => {
-          spawnSplatter(pt.x, pt.y, power);
-          playBustSound(power);
-        }, idx * 55);
-      });
-
-      const bustGain = targets.length;
-      const priceGain = 0.00000069 * bustGain * power;
-      price += priceGain;
-      globalBusts += bustGain;
-      userBusts += bustGain;
-      localStorage.setItem('nut_user_busts', userBusts);
-
-      pendingBusts += bustGain;
-      pendingPriceGain += priceGain;
-
-      const displayMult = (power * (tapStreak > 1 ? 1.25 : 1)).toFixed(1);
-      comboEl.textContent = displayMult + 'x';
-      statusEl.textContent = label;
-      updateMetricsUI();
-
-      const primaryTarget = targets[0] || { x: width * 0.5, y: height * 0.45 };
-      spawnFloatingGain(primaryTarget.x, primaryTarget.y, '+$' + priceGain.toFixed(8));
-      syncWithFirebase(false);
     }
 
-    nutBtn.addEventListener('pointerdown', startPress);
-    nutBtn.addEventListener('pointerup', endPress);
-    nutBtn.addEventListener('pointercancel', endPress);
+    window.addEventListener('pointerup', releaseHold);
+    window.addEventListener('pointercancel', releaseHold);
 
-    // --- 5. BUY MODAL & CONTRACT COPY ---
+    // --- 6. BUY MODAL & COPY CA ---
     const buyModal = document.getElementById('buyModal');
     document.getElementById('openBuyModal').addEventListener('click', () => {
       buyModal.classList.remove('hidden');
@@ -675,12 +768,33 @@
       }
     });
 
-    document.getElementById('copyCaBtn').addEventListener('click', (e) => {
-      const ca = document.getElementById('contractAddress').textContent;
-      navigator.clipboard.writeText(ca);
-      const btn = e.currentTarget;
-      btn.textContent = 'Copied! ✓';
-      setTimeout(() => (btn.textContent = 'Copy CA'), 1800);
+    const copyCaBtn = document.getElementById('copyCaBtn');
+    copyCaBtn.addEventListener('click', async () => {
+      const ca = document.getElementById('contractAddress').textContent.trim();
+      try {
+        await navigator.clipboard.writeText(ca);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = ca;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const prev = copyCaBtn.textContent;
+      copyCaBtn.textContent = 'Copied!';
+      setTimeout(() => { copyCaBtn.textContent = prev; }, 1400);
+    });
+
+    // --- 7. BOOTSTRAP ---
+    syncWithFirebase(true);
+    heartbeatPresence();
+    setInterval(() => syncWithFirebase(false), 3500);
+    setInterval(heartbeatPresence, 10000);
+    window.addEventListener('beforeunload', () => {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(`${DB_URL}/presence/${sessionId}.json`, '');
+      }
     });
   </script>
 </body>
